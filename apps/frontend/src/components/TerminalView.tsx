@@ -129,7 +129,7 @@ export function TerminalView({
       className="flex h-full flex-col overflow-hidden rounded-[var(--radius-panel)] border border-line bg-terminal-bg"
     >
       <div className="flex items-center justify-between border-b border-white/10 px-3 py-1.5">
-        <span className="font-mono text-[11px] uppercase tracking-wider text-white/45">
+        <span className="font-mono text-[11px] uppercase tracking-wider text-terminal-muted">
           terminal
         </span>
         {live ? <ConnectionDot connected={stream.connected} /> : null}
@@ -141,7 +141,7 @@ export function TerminalView({
 
 function ConnectionDot({ connected }: { connected: boolean }) {
   return (
-    <span role="status" className="flex items-center gap-1.5 text-[11px] text-white/45">
+    <span role="status" className="flex items-center gap-1.5 text-[11px] text-terminal-muted">
       <span
         className={`size-1.5 rounded-full ${connected ? "bg-state-succeeded" : "bg-state-failed"}`}
       />

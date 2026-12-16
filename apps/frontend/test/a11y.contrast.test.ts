@@ -128,6 +128,9 @@ const TEXT_ON_SURFACE: [string, string][] = [
   ["state-aborted", "surface"],
   // The terminal is dark whatever the rest of the interface does.
   ["terminal-fg", "terminal-bg"],
+  // Its chrome: the "terminal" label and the streaming state. This pair was
+  // `text-white/45` at 4.49:1 until the page gate caught it (#185).
+  ["terminal-muted", "terminal-bg"],
 ];
 
 describe("the palette is readable (WCAG 1.4.3)", () => {
