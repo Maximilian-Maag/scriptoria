@@ -151,7 +151,10 @@ test.describe("accessibility — the pages (NFR-23)", () => {
     await expect(page.getByRole("dialog")).toBeVisible();
     await scan(page, "stop dialog — modifying");
 
-    // Leave nothing running behind the spec.
+    // Leave nothing running behind the spec — and for a modifying script that
+    // means naming it first, because the button is disabled until the typed
+    // name matches (FA-08.3). A click on it with nothing typed waits for ever.
+    await page.getByRole("dialog").getByRole("textbox").fill(SCRIPTS.rollout.fileName);
     await page.getByRole("dialog").getByRole("button", { name: "Stop it" }).click();
     await waitForRun(page, second);
   });
