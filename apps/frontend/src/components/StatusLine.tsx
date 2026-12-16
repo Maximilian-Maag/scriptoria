@@ -35,8 +35,18 @@ export function StatusLine({ run, onStop }: { run: Run; onStop: () => void }) {
     <header className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line bg-surface px-6 py-3">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <span className={`size-2 shrink-0 rounded-full ${state.dot}`} />
-          <span className={`text-[13px] font-semibold ${state.text}`}>{state.label}</span>
+          {/* Decorative: the state is written beside it. */}
+          <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${state.dot}`} />
+          {/*
+            A run changes state on its own — Running to Failed is the one that
+            matters — and before this the change was silent. `role="status"` is
+            the polite announcement for it (WCAG 4.1.3); the polling that
+            produces the change re-renders this text, which is what the region
+            watches.
+          */}
+          <p role="status" className={`text-[13px] font-semibold ${state.text}`}>
+            {state.label}
+          </p>
           {/* The page's heading. The console is about exactly one run, and the
               script it is running is what a person calls that run — before this
               the only heading on the page was "Results" in the right-hand panel,

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Run } from "@scriptoria/contracts";
 import { requiresAbortConfirmation } from "@scriptoria/core";
+import { useModalDialog } from "@/lib/useModalDialog";
 
 /**
  * FA-08.3 and ADR-003, at the one moment they are visible to a person.
@@ -33,13 +34,25 @@ export function StopDialog({
   const needsName = requiresAbortConfirmation(run.criticality);
   const [typed, setTyped] = useState("");
   const matches = typed.trim() === run.scriptFileName;
+  const dialog = useRef<HTMLDivElement>(null);
+
+  /*
+   * Focus, trap, Escape, restore (WCAG 2.4.3, 2.1.2).
+   *
+   * The modifying case keeps the cursor in the confirm field it already put it
+   * in; the read-only case lands on "Let it run", because the first thing in
+   * tab order should not be the destructive one on a dialog that exists to ask.
+   */
+  useModalDialog(dialog, onCancel);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-6">
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="stop-title"
+        tabIndex={-1}
         className="w-full max-w-md rounded-[var(--radius-panel)] border border-line bg-surface p-6"
       >
         <h2 id="stop-title" className="text-sm font-semibold text-ink">

@@ -25,12 +25,15 @@ export function TerminalView({
   live,
   transcript,
   onStatus,
+  label = "Terminal output",
 }: {
   runId: string;
   /** False for a run that is already over — its history comes from the transcript. */
   live: boolean;
   transcript: Uint8Array | null;
   onStatus?: (status: StreamStatus) => void;
+  /** The accessible name of this region — the console passes the script's. */
+  label?: string;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [terminal, setTerminal] = useState<Terminal | null>(null);
@@ -54,6 +57,17 @@ export function TerminalView({
         scrollback: SCROLLBACK_LINES,
         fontFamily: "var(--font-mono)",
         fontSize: 13,
+        /*
+         * FA-07's output, for a screen reader (WCAG 1.1.1, 4.1.2).
+         *
+         * xterm paints to a canvas by default, which means the terminal — the
+         * primary content of the console — is a blank rectangle to assistive
+         * technology. This mode makes xterm maintain a hidden text row for the
+         * screen position and announce it, which is the library's own
+         * answer to the problem rather than a parallel reading surface that
+         * could disagree with what is on screen.
+         */
+        screenReaderMode: true,
         lineHeight: 1.3,
         cursorBlink: true,
         // FA-07.3: the output has to be selectable and copyable, to carry it
@@ -102,7 +116,18 @@ export function TerminalView({
   });
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-[var(--radius-panel)] border border-line bg-terminal-bg">
+    /*
+     * A named region, so the terminal can be jumped to and is announced as
+     * something with a purpose ("Inventory — terminal output") rather than as an
+     * unlabelled container. It is `region` and not a live region on purpose:
+     * xterm announces its own output in `screenReaderMode`, and a second polite
+     * live region over the same canvas would say everything twice.
+     */
+    <div
+      role="region"
+      aria-label={label}
+      className="flex h-full flex-col overflow-hidden rounded-[var(--radius-panel)] border border-line bg-terminal-bg"
+    >
       <div className="flex items-center justify-between border-b border-white/10 px-3 py-1.5">
         <span className="font-mono text-[11px] uppercase tracking-wider text-white/45">
           terminal
@@ -116,7 +141,7 @@ export function TerminalView({
 
 function ConnectionDot({ connected }: { connected: boolean }) {
   return (
-    <span className="flex items-center gap-1.5 text-[11px] text-white/45">
+    <span role="status" className="flex items-center gap-1.5 text-[11px] text-white/45">
       <span
         className={`size-1.5 rounded-full ${connected ? "bg-state-succeeded" : "bg-state-failed"}`}
       />

@@ -149,6 +149,7 @@ export default function RunPage({ params }: { params: Promise<{ runId: string }>
             runId={runId}
             live={live}
             transcript={bytes}
+            label={`${run.data.scriptTitle} — terminal output`}
             onStatus={() => void client.invalidateQueries({ queryKey: ["run", runId] })}
           />
         </div>
