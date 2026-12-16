@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Run, SessionUser } from "@scriptoria/contracts";
 import { AppShell } from "../src/components/AppShell";
@@ -109,8 +109,10 @@ describe("AppShell", () => {
 
     // The links arrive after the areas read, and they are the point of the
     // scan: a navigation with no accessible name or a list with a stray role
-    // only exists once there is something in it.
-    await vi.waitFor(() => expect(container.textContent).toContain("Core network"));
+    // only exists once there is something in it. The heading above says "Core
+    // network" too, so it is the *link* that is waited for — otherwise a failed
+    // areas request would leave the scan clean over an empty navigation.
+    expect(await screen.findByRole("link", { name: "Core network" })).toBeTruthy();
     await expectAccessible(container, "AppShell");
   });
 });
@@ -134,7 +136,14 @@ describe("CriticalityBadge", () => {
 describe("StatusLine", () => {
   // Every run state, because the label and its colour change with them and the
   // page gate only ever catches whichever one it happened to load.
-  for (const status of ["queued", "starting", "running", "succeeded", "failed", "aborted"] as const) {
+  for (const status of [
+    "queued",
+    "starting",
+    "running",
+    "succeeded",
+    "failed",
+    "aborted",
+  ] as const) {
     it(`is clean while ${status}`, async () => {
       const { container } = render(<StatusLine run={{ ...RUN, status }} onStop={() => {}} />);
       await expectAccessible(container, `StatusLine (${status})`);

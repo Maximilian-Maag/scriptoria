@@ -90,8 +90,11 @@ test.describe("accessibility — the pages (NFR-23)", () => {
 
     // The results panel is the point of waiting: it is where the repeated
     // Open/Download controls live, and they only exist once the run has
-    // collected something.
-    await expect(page.getByRole("heading", { name: "Results" })).toBeVisible({ timeout: 30_000 });
+    // collected something. The heading is not enough — it renders before the
+    // file list, so waiting on it would scan a panel with no controls in it.
+    await expect(page.getByRole("button", { name: "Open" }).first()).toBeVisible({
+      timeout: 30_000,
+    });
     await scan(page, "console of a finished run");
   });
 
@@ -172,6 +175,13 @@ test.describe("accessibility — the administration screens (NFR-23)", () => {
 
   test("the audit log is clean", async ({ page }) => {
     await page.goto("/admin/audit");
+    // The heading renders at once and the rows only after the entries query,
+    // so "loaded" is the subtitle stopping being a loading placeholder. An
+    // audit screen with no table on it would pass a scan and prove nothing.
+    await expect(page.getByText("Loading…")).toHaveCount(0, { timeout: 30_000 });
+    await expect(
+      page.getByRole("list", { name: "Audit entries" }).getByRole("listitem").first(),
+    ).toBeVisible();
     await scan(page, "/admin/audit");
   });
 });
