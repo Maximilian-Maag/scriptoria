@@ -26,6 +26,18 @@ import { useEffect, useRef, type RefObject } from "react";
 export function useModalDialog(
   container: RefObject<HTMLElement | null>,
   onClose: () => void,
+  /**
+   * Where focus belongs, when the dialog has an opinion.
+   *
+   * The stop confirmation's confirm field is the case: the operator has to type
+   * a file name there, and landing on "Let it run" instead would make the safest
+   * control look like the intended one. Passing it here rather than using
+   * `autoFocus` keeps the rule honest — `jsx-a11y/no-autofocus` is right that a
+   * component which grabs focus on mount is usually a defect, and this is the
+   * exception, so the exception is stated once, in the one place that does all
+   * the focus work.
+   */
+  initialFocus?: RefObject<HTMLElement | null>,
 ): void {
   const closeRef = useRef(onClose);
 
@@ -54,12 +66,14 @@ export function useModalDialog(
         ),
       );
 
-    // Placement. An element that already took focus inside the dialog keeps it:
-    // the stop confirmation puts the cursor in its own confirm field, and moving
-    // it away from there would be a regression dressed as an improvement.
+    // Placement. An element that already took focus inside the dialog keeps it,
+    // and a caller that named a control gets that control; otherwise the first
+    // stop in tab order, which is the one least likely to be destructive.
     if (!root.contains(document.activeElement)) {
+      const named = initialFocus?.current;
       const first = focusable()[0];
-      if (first) first.focus();
+      if (named) named.focus();
+      else if (first) first.focus();
       else root.focus();
     }
 
@@ -97,5 +111,5 @@ export function useModalDialog(
       // *because* the page navigated away.
       if (opener?.isConnected) opener.focus();
     };
-  }, [container]);
+  }, [container, initialFocus]);
 }

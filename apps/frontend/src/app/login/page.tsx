@@ -42,7 +42,10 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex h-full items-center justify-center p-6">
+    /* The page's main landmark. Without one a reader arriving here — signed
+       out, which is everybody's first page — has nothing to skip to and no
+       landmark to name; `landmark-one-main` is what NFR-23's gate asks for. */
+    <main className="flex h-full items-center justify-center p-6">
       <div className="w-full max-w-sm">
         <div className="mb-7">
           <h1 className="text-lg font-semibold tracking-tight text-ink">Scriptoria</h1>
@@ -61,6 +64,9 @@ export default function LoginPage() {
               value={username}
               onChange={(event) => setUsername(event.target.value)}
               autoComplete="username"
+              /* The one field on the page, and the reason somebody is here.
+                 `no-autofocus` is right in general and wrong here. */
+              // eslint-disable-next-line jsx-a11y/no-autofocus
               autoFocus
               required
               className="mt-1.5 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-[13px] text-ink placeholder:text-ink-faint"
@@ -97,6 +103,6 @@ export default function LoginPage() {
           </button>
         </form>
       </div>
-    </div>
+    </main>
   );
 }

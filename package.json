@@ -28,6 +28,7 @@
     "@types/node": "^22.10.5",
     "eslint": "^10.14.0",
     "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
     "pdf-lib": "^1.17.1",
     "prettier": "^3.9.10",
     "tsx": "^4.23.15",

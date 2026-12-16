@@ -57,9 +57,19 @@ export function ResultPreviewDialog({
   };
 
   return (
+    /*
+     * The scrim closes the dialog when clicked, which is a mouse affordance
+     * only: the keyboard equivalent is Escape, handled by `useModalDialog`.
+     * The click is judged on the event's own target rather than stopped by a
+     * handler on the panel, which is why the panel below carries no onClick at
+     * all — one listener, one meaning.
+     */
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Escape is the keyboard path
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-6"
-      onClick={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
     >
       <div
         ref={dialog}
@@ -67,7 +77,6 @@ export function ResultPreviewDialog({
         aria-modal="true"
         aria-labelledby="preview-title"
         tabIndex={-1}
-        onClick={(event) => event.stopPropagation()}
         className="flex max-h-[80vh] w-full max-w-3xl flex-col rounded-[var(--radius-panel)] border border-line bg-surface"
       >
         <header className="flex items-start justify-between gap-4 border-b border-line px-5 py-3">
