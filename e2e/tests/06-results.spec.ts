@@ -48,7 +48,7 @@ test.describe("the results of a run (FA-09)", () => {
 
     // ── FA-09.1 / FA-09.4: display, then copy ────────────────────────────────
     const alpha = panel.locator("li").filter({ hasText: "alpha.csv" });
-    await alpha.getByRole("button", { name: "Open" }).click();
+    await alpha.getByRole("button", { name: /^Open / }).click();
 
     const preview = page.getByRole("dialog");
     await expect(preview).toContainText("device,interface,status");
@@ -65,7 +65,7 @@ test.describe("the results of a run (FA-09)", () => {
     // ── FA-09.2: a single download ───────────────────────────────────────────
     const single = await Promise.all([
       page.waitForEvent("download"),
-      alpha.getByRole("link", { name: "Download" }).click(),
+      alpha.getByRole("link", { name: /^Download / }).click(),
     ]).then(([download]) => download);
 
     expect(single.suggestedFilename()).toBe("alpha.csv");
@@ -114,7 +114,11 @@ test.describe("the results of a run (FA-09)", () => {
     // do before it stopped.
     const panel = page.locator("aside");
     await expect(panel.getByText("rollout.log", { exact: true })).toBeVisible({ timeout: 20_000 });
-    await panel.locator("li").filter({ hasText: "rollout.log" }).getByRole("button", { name: "Open" }).click();
+    await panel
+      .locator("li")
+      .filter({ hasText: "rollout.log" })
+      .getByRole("button", { name: /^Open / })
+      .click();
 
     const preview = page.getByRole("dialog");
     await expect(preview).toContainText("applied alpha");

@@ -92,7 +92,7 @@ test.describe("accessibility — the pages (NFR-23)", () => {
     // Open/Download controls live, and they only exist once the run has
     // collected something. The heading is not enough — it renders before the
     // file list, so waiting on it would scan a panel with no controls in it.
-    await expect(page.getByRole("button", { name: "Open" }).first()).toBeVisible({
+    await expect(page.getByRole("button", { name: /^Open / }).first()).toBeVisible({
       timeout: 30_000,
     });
     await scan(page, "console of a finished run");
@@ -106,7 +106,10 @@ test.describe("accessibility — the pages (NFR-23)", () => {
     await waitForRun(page, runId);
 
     const panel = page.locator("aside");
-    await panel.getByRole("button", { name: "Open" }).first().click();
+    await panel
+      .getByRole("button", { name: /^Open / })
+      .first()
+      .click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText("device,interface,status", { timeout: 30_000 });

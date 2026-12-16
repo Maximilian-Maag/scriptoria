@@ -133,6 +133,10 @@ export function ResultPanel({ run }: { run: Run }) {
                         <button
                           type="button"
                           onClick={() => setPreviewing(file.path)}
+                          /* Named per file: a run collects several, and "Open"
+                             three times over is the same control to a screen
+                             reader as it is to nobody. */
+                          aria-label={`Open ${file.name}`}
                           className="inline-flex min-h-6 min-w-6 items-center text-[11px] text-accent underline-offset-2 hover:underline"
                         >
                           Open
@@ -143,6 +147,7 @@ export function ResultPanel({ run }: { run: Run }) {
                       <a
                         href={api.resultFileUrl(run.id, file.path)}
                         download={file.name}
+                        aria-label={`Download ${file.name}`}
                         className="inline-flex min-h-6 min-w-6 items-center text-[11px] text-ink-muted underline-offset-2 hover:text-ink hover:underline"
                       >
                         Download
