@@ -47,7 +47,7 @@ export default function AreaSchedulesPage({ params }: { params: Promise<{ areaId
     <div className="flex h-full flex-col overflow-hidden">
       <header className="border-b border-line px-6 py-4">
         <AreaTabs areaId={areaId} />
-        <p className="mt-3 text-[11px] text-ink-faint">
+        <p role="status" className="mt-3 text-[11px] text-ink-faint">
           {schedules.isLoading
             ? "Reading the crontab…"
             : `${schedules.data?.length ?? 0} in the crontab on this area's script VM`}

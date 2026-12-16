@@ -57,7 +57,7 @@ export default function AreaPage({ params }: { params: Promise<{ areaId: string 
         <header className="border-b border-line px-6 py-4">
           <AreaTabs areaId={areaId} />
           <div className="mt-3 flex items-center justify-between gap-3">
-            <p className="text-[11px] text-ink-faint">
+            <p role="status" className="text-[11px] text-ink-faint">
               {scripts.data ? `${scripts.data.length} in this area` : "Reading the script VM…"}
             </p>
             <button

@@ -64,7 +64,7 @@ export default function AreaRunsPage({ params }: { params: Promise<{ areaId: str
       <header className="border-b border-line px-6 py-4">
         <AreaTabs areaId={areaId} />
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[11px] text-ink-faint">
+          <p role="status" className="text-[11px] text-ink-faint">
             {runs.isLoading ? "Loading…" : `${total} ${total === 1 ? "run" : "runs"}`}
           </p>
           <div className="flex gap-1">

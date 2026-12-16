@@ -157,7 +157,11 @@ function AreaList({
 }) {
   const pathname = usePathname();
 
-  if (loading) return <p className="px-2 text-xs text-ink-faint">Loading areas…</p>;
+  if (loading) return (
+    <p role="status" className="px-2 text-xs text-ink-faint">
+      Loading areas…
+    </p>
+  );
 
   /**
    * A read that failed, said as a failure (issue #57) — and what to do with

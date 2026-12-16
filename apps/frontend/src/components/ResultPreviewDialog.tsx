@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ApiFailure, api } from "@/lib/api";
+import { useModalDialog } from "@/lib/useModalDialog";
 
 /**
  * FA-09.1 and FA-09.4 — **display** and **copy**, the two forms of result
@@ -30,6 +31,11 @@ export function ResultPreviewDialog({
 }) {
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
+  const dialog = useRef<HTMLDivElement>(null);
+
+  // Focus, trap, Escape, restore — see `useModalDialog`. The overlay click was
+  // the only way out of this dialog before, which is a mouse-only exit.
+  useModalDialog(dialog, onClose);
 
   const preview = useQuery({
     queryKey: ["preview", runId, path],
@@ -56,9 +62,11 @@ export function ResultPreviewDialog({
       onClick={onClose}
     >
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="preview-title"
+        tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
         className="flex max-h-[80vh] w-full max-w-3xl flex-col rounded-[var(--radius-panel)] border border-line bg-surface"
       >
@@ -102,7 +110,7 @@ export function ResultPreviewDialog({
         </header>
 
         {copyFailed ? (
-          <p className="border-b border-line bg-undeclared-quiet px-5 py-2 text-[11px] text-undeclared">
+          <p role="alert" className="border-b border-line bg-undeclared-quiet px-5 py-2 text-[11px] text-undeclared">
             The browser refused clipboard access — that happens on a plain http origin. Select the
             text and copy it, or use the download.
           </p>
@@ -114,6 +122,16 @@ export function ResultPreviewDialog({
             download it for the whole thing.
           </p>
         ) : null}
+
+        {/* Said, not only shown. The button's label changes for two seconds, and
+            somebody who is not looking at it would never learn the copy worked —
+            but the live region is HERE and not among the button's children,
+            because a `role="status"` inside a button removes its text from the
+            button's accessible name. An unnamed button is the worse defect of
+            the two, and the FA-09 end-to-end spec is what found it. */}
+        <span role="status" className="sr-only">
+          {copied ? "Copied to the clipboard" : ""}
+        </span>
 
         <div className="min-h-0 flex-1 overflow-auto bg-surface-sunken">
           {preview.isLoading ? (
