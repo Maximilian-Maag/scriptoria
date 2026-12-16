@@ -230,6 +230,7 @@ In descending priority.
 | NFR-20 | Initial volume: about a dozen productive scripts, several teams, growing. |
 | NFR-21 | The execution environment must support scripts that **prepare their own local runtime context** — creating users and groups, directories, configuration files, a Python venv and installing packages. The platform must not assume all preconditions already exist in the service image. |
 | NFR-22 | For non-interactive scripts the course must be recorded in full as a run, a terminal history and a result record, even though nobody interacts. |
+| NFR-23 | **Accessibility.** The interface is operable without a mouse and readable by a screen reader, and meets **WCAG 2.1 AA**. The terminal's output is part of that: it must exist as text, not only as pixels. Contrast is measured from the design tokens rather than by eye, so a palette change is judged by arithmetic. Three gates hold it: `eslint-plugin-jsx-a11y` over the markup, axe over the rendered components (`apps/frontend/test/a11y.axe.test.tsx`), and a page-level axe gate in the e2e suite (`e2e/tests/12-a11y.spec.ts`). |
 
 ---
 
