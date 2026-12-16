@@ -50,7 +50,24 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex h-full">
-      <nav className="flex w-64 shrink-0 flex-col border-r border-line bg-surface">
+      {/*
+        WCAG 2.4.1. The area tree is every area, then that area's scripts, and it
+        comes before <main> in document order — so without a bypass a keyboard
+        user tabs through the whole directory to reach the thing they opened the
+        page for. Revealed on focus only: it is for the person who needs it, and
+        it is noise to the person using a mouse.
+
+        `#main` carries `tabIndex={-1}` below, because a fragment target that is
+        not focusable does not move the focus with it in every browser.
+      */}
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-control)] focus:border focus:border-line focus:bg-surface focus:px-3 focus:py-2 focus:text-[13px] focus:font-medium focus:text-ink"
+      >
+        Skip to content
+      </a>
+
+      <nav aria-label="Areas" className="flex w-64 shrink-0 flex-col border-r border-line bg-surface">
         <Link href="/" className="border-b border-line px-5 py-4">
           <span className="text-sm font-semibold tracking-tight text-ink">Scriptoria</span>
           <span className="mt-0.5 block text-[11px] text-ink-faint">
@@ -86,7 +103,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
-      <main className="min-w-0 flex-1 overflow-hidden">{children}</main>
+      <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-hidden">
+        {children}
+      </main>
     </div>
   );
 }
@@ -105,11 +124,15 @@ function AdminLinks() {
   const pathname = usePathname();
 
   return (
-    <div className="space-y-0.5 border-t border-line px-3 py-3">
+    <nav aria-label="Administration" className="space-y-0.5 border-t border-line px-3 py-3">
       {ADMIN_LINKS.map((link) => (
         <Link
           key={link.href}
           href={link.href}
+          // WCAG 1.4.1 / 2.4.8: the active entry is painted differently, and a
+          // difference in colour is not a statement an assistive technology can
+          // read. `aria-current` is what makes it one.
+          {...(pathname.startsWith(link.href) ? { "aria-current": "page" as const } : {})}
           className={`block rounded-[var(--radius-control)] px-2 py-1.5 text-[13px] ${
             pathname.startsWith(link.href)
               ? "bg-accent-quiet font-medium text-accent"
@@ -119,7 +142,7 @@ function AdminLinks() {
           {link.label}
         </Link>
       ))}
-    </div>
+    </nav>
   );
 }
 
@@ -192,10 +215,23 @@ function AreaList({
     <div className="space-y-5">
       {failure}
       {categories.map((category) => (
-        <section key={category}>
-          <h2 className="px-2 text-[10px] font-semibold uppercase tracking-wider text-ink-faint">
+        /*
+         * A labelled group, not a heading (WCAG 1.3.1, axe `heading-order`).
+         *
+         * These labels used to be <h2>. They sit inside the navigation and
+         * BEFORE <main> in document order, so every page whose own heading is an
+         * h1 read 2 → 1 to anything that walks the heading outline. They are not
+         * the outline of the document — they are the names of two groups of
+         * links — and `role="group"` with `aria-labelledby` says exactly that
+         * without inventing a heading level the page does not have.
+         */
+        <div key={category} role="group" aria-labelledby={`area-group-${category}`}>
+          <p
+            id={`area-group-${category}`}
+            className="px-2 text-[10px] font-semibold uppercase tracking-wider text-ink-faint"
+          >
             {CATEGORY_LABEL[category]}
-          </h2>
+          </p>
           <ul className="mt-1.5 space-y-0.5">
             {areas
               .filter((area) => area.category === category)
@@ -205,6 +241,8 @@ function AreaList({
                   <li key={area.id}>
                     <Link
                       href={`/areas/${area.id}`}
+                      /* WCAG 1.4.1 / 2.4.8 — see the note in AdminLinks. */
+                      {...(active ? { "aria-current": "page" as const } : {})}
                       className={`block truncate rounded-[var(--radius-control)] px-2 py-1.5 text-[13px] ${
                         active
                           ? "bg-accent-quiet font-medium text-accent"
@@ -217,7 +255,7 @@ function AreaList({
                 );
               })}
           </ul>
-        </section>
+        </div>
       ))}
     </div>
   );
