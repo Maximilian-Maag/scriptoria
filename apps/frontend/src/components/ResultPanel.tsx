@@ -133,7 +133,7 @@ export function ResultPanel({ run }: { run: Run }) {
                         <button
                           type="button"
                           onClick={() => setPreviewing(file.path)}
-                          className="text-[11px] text-accent underline-offset-2 hover:underline"
+                          className="inline-flex min-h-6 min-w-6 items-center text-[11px] text-accent underline-offset-2 hover:underline"
                         >
                           Open
                         </button>
@@ -143,7 +143,7 @@ export function ResultPanel({ run }: { run: Run }) {
                       <a
                         href={api.resultFileUrl(run.id, file.path)}
                         download={file.name}
-                        className="text-[11px] text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+                        className="inline-flex min-h-6 min-w-6 items-center text-[11px] text-ink-muted underline-offset-2 hover:text-ink hover:underline"
                       >
                         Download
                       </a>
