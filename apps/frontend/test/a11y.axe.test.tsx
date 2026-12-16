@@ -6,6 +6,7 @@ import type { Run, SessionUser } from "@scriptoria/contracts";
 import { AppShell } from "../src/components/AppShell";
 import { CriticalityBadge } from "../src/components/CriticalityBadge";
 import { ResultPreviewDialog } from "../src/components/ResultPreviewDialog";
+import { ResultPanel } from "../src/components/ResultPanel";
 import { StatusLine } from "../src/components/StatusLine";
 import { StopDialog } from "../src/components/StopDialog";
 import { expectAccessible, violations } from "./axe";
@@ -114,6 +115,58 @@ describe("AppShell", () => {
     // areas request would leave the scan clean over an empty navigation.
     expect(await screen.findByRole("link", { name: "Core network" })).toBeTruthy();
     await expectAccessible(container, "AppShell");
+  });
+});
+
+describe("ResultPanel", () => {
+  const finished: Run = {
+    ...RUN,
+    status: "succeeded",
+    finishedAt: "2026-09-24T09:02:00.000Z",
+    exitCode: 0,
+    resultCount: 2,
+  };
+
+  const listing = {
+    runId: RUN.id,
+    directory: "/opt/scriptoria/export",
+    totalBytes: 4096,
+    partial: false,
+    files: [
+      {
+        path: "sites/alpha.conf",
+        name: "alpha.conf",
+        sizeBytes: 2048,
+        modifiedAt: "2026-09-24T09:02:00.000Z",
+        contentType: "text/plain",
+        previewable: true,
+      },
+      {
+        path: "sites/beta.tar.gz",
+        name: "beta.tar.gz",
+        sizeBytes: 2048,
+        modifiedAt: "2026-09-24T09:02:00.000Z",
+        contentType: "application/gzip",
+        previewable: false,
+      },
+    ],
+  };
+
+  it("names every file's controls, and is otherwise clean", async () => {
+    answering({ "/auth/session": { user: USER }, [`/runs/${RUN.id}/results`]: listing });
+    const container = withClient(<ResultPanel run={finished} />);
+
+    // Two files, so "Open" and "Download" appear twice. Named per file they
+    // are four controls; without the label they are two controls each said
+    // twice, which is what a screen reader's control list would show.
+    expect(await screen.findByRole("button", { name: "Open alpha.conf" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Download alpha.conf" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Download beta.tar.gz" })).toBeTruthy();
+    // beta.tar.gz is not previewable, so it has no Open — and that is the
+    // reason the loop above is written per file rather than per count.
+    expect(screen.queryByRole("button", { name: /^Open beta/ })).toBeNull();
+
+    await expectAccessible(container, "ResultPanel");
   });
 });
 
