@@ -76,6 +76,9 @@ export default function AreaRunsPage({ params }: { params: Promise<{ areaId: str
                   setStatus(filter.status);
                   setOffset(0);
                 }}
+                /* WCAG 1.4.1: the chosen filter is painted; `aria-pressed` is
+                   what says it is chosen. */
+                aria-pressed={status === filter.status}
                 className={`rounded-[var(--radius-control)] px-2.5 py-1 text-[11px] ${
                   status === filter.status
                     ? "bg-accent-quiet font-medium text-accent"

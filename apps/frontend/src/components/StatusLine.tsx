@@ -37,7 +37,11 @@ export function StatusLine({ run, onStop }: { run: Run; onStop: () => void }) {
         <div className="flex items-center gap-2">
           <span className={`size-2 shrink-0 rounded-full ${state.dot}`} />
           <span className={`text-[13px] font-semibold ${state.text}`}>{state.label}</span>
-          <span className="truncate text-[13px] text-ink">{run.scriptTitle}</span>
+          {/* The page's heading. The console is about exactly one run, and the
+              script it is running is what a person calls that run — before this
+              the only heading on the page was "Results" in the right-hand panel,
+              an h2 above no h1 at all (issue #179). */}
+          <h1 className="truncate text-[13px] font-semibold text-ink">{run.scriptTitle}</h1>
         </div>
         <p className="mt-0.5 truncate font-mono text-[11px] text-ink-faint">
           {run.scriptFileName} · {run.host} · started by {run.startedBy}
