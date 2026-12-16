@@ -125,10 +125,21 @@ test.describe("accessibility — the pages (NFR-23)", () => {
     const runId = await startSelectedScript(page);
     await waitForRun(page, runId, { until: ["running"] });
     await page.getByRole("button", { name: "Stop" }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    const readOnlyDialog = page.getByRole("dialog");
+    await expect(readOnlyDialog).toBeVisible();
     await scan(page, "stop dialog — read-only");
+
+    // Escape closes it, which is the keyboard exit #181 added and the reason
+    // the scrim's click is a convenience rather than the only way out.
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    // Then stop it for real. O-7 is one run at a time per script VM, so a
+    // spec that left this one going would queue everything after it and fail
+    // the next wait rather than this one.
+    await page.getByRole("button", { name: "Stop" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Stop it" }).click();
+    await waitForRun(page, runId);
 
     // And the modifying one, which carries the confirm field and the two
     // paragraphs of consequence text.
