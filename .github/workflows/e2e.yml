@@ -81,6 +81,9 @@ jobs:
           - requirement: O-7 one run at a time per script VM
             slug: o-7
             spec: tests/11-concurrency.spec.ts
+          - requirement: NFR-23 accessibility
+            slug: nfr-23
+            spec: tests/12-a11y.spec.ts
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
         with:

@@ -63,6 +63,14 @@
   /* The terminal is dark whatever the rest of the interface does. */
   --color-terminal-bg: oklch(21% 0.015 260);
   --color-terminal-fg: oklch(93% 0.01 250);
+  /*
+   * The terminal's own chrome — the "terminal" label and the streaming state.
+   * It was `text-white/45`, which composites to 4.49:1 on the terminal's
+   * background: 0.01 under 1.4.3's floor, and the page-level axe gate found it
+   * the first time it ran (issue #185). A token rather than an opacity, so the
+   * contrast test can judge it like every other colour here.
+   */
+  --color-terminal-muted: oklch(70% 0.008 250);
 
   --radius-panel: 0.5rem;
   --radius-control: 0.375rem;

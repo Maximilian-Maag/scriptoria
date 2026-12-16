@@ -35,6 +35,7 @@ export function StopDialog({
   const [typed, setTyped] = useState("");
   const matches = typed.trim() === run.scriptFileName;
   const dialog = useRef<HTMLDivElement>(null);
+  const confirmField = useRef<HTMLInputElement>(null);
 
   /*
    * Focus, trap, Escape, restore (WCAG 2.4.3, 2.1.2).
@@ -43,7 +44,7 @@ export function StopDialog({
    * in; the read-only case lands on "Let it run", because the first thing in
    * tab order should not be the destructive one on a dialog that exists to ask.
    */
-  useModalDialog(dialog, onCancel);
+  useModalDialog(dialog, onCancel, needsName ? confirmField : undefined);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-6">
@@ -75,9 +76,9 @@ export function StopDialog({
                 Type <span className="font-mono">{run.scriptFileName}</span> to confirm
               </span>
               <input
+                ref={confirmField}
                 value={typed}
                 onChange={(event) => setTyped(event.target.value)}
-                autoFocus
                 spellCheck={false}
                 className="mt-1.5 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 font-mono text-[13px] text-ink"
               />

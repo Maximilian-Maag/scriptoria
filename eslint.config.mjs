@@ -3,6 +3,7 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import prettier from "eslint-config-prettier";
+import jsxA11y from "eslint-plugin-jsx-a11y";
 
 export default tseslint.config(
   {
@@ -40,6 +41,25 @@ export default tseslint.config(
       "no-console": ["warn", { allow: ["warn", "error"] }],
       eqeqeq: ["error", "smart"],
     },
+  },
+
+  /*
+   * Accessibility, on the JSX the interface is built from.
+   *
+   * The repository had no accessibility rule of any kind until #179/#180/#181
+   * were fixed by hand, which is exactly how a hand-rolled dialog with no focus
+   * trap survived: nothing was looking. This is the cheapest half of the answer
+   * — static rules over the markup — and the axe suites (component level in
+   * `apps/frontend/test`, page level in `e2e/tests/12-a11y.spec.ts` under
+   * NFR-23) are the other half.
+   *
+   * Scoped to .tsx: the backend, the runner and the packages have no markup and
+   * the plugin would only slow their lint down.
+   */
+  {
+    files: ["apps/frontend/src/**/*.tsx", "apps/frontend/test/**/*.tsx"],
+    plugins: { "jsx-a11y": jsxA11y },
+    rules: jsxA11y.flatConfigs.recommended.rules,
   },
 
   // Operator tools and process entrypoints are supposed to talk: a server that
