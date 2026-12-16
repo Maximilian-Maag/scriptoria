@@ -80,21 +80,21 @@ export function ResultPreviewDialog({
               type="button"
               onClick={() => void copy()}
               disabled={!preview.data}
-              className="rounded-[var(--radius-control)] border border-line px-2.5 py-1 text-[11px] text-ink-muted hover:bg-surface-sunken disabled:opacity-50"
+              className="min-h-6 rounded-[var(--radius-control)] border border-line px-2.5 py-1 text-[11px] text-ink-muted hover:bg-surface-sunken disabled:opacity-50"
             >
               {copied ? "Copied" : "Copy"}
             </button>
             <a
               href={api.resultFileUrl(runId, path)}
               download
-              className="rounded-[var(--radius-control)] border border-line px-2.5 py-1 text-[11px] text-ink-muted hover:bg-surface-sunken"
+              className="min-h-6 rounded-[var(--radius-control)] border border-line px-2.5 py-1 text-[11px] text-ink-muted hover:bg-surface-sunken"
             >
               Download
             </a>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-[var(--radius-control)] px-2.5 py-1 text-[11px] text-ink-muted hover:bg-surface-sunken"
+              className="min-h-6 rounded-[var(--radius-control)] px-2.5 py-1 text-[11px] text-ink-muted hover:bg-surface-sunken"
             >
               Close
             </button>

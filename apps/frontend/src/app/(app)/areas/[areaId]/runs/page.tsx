@@ -79,7 +79,7 @@ export default function AreaRunsPage({ params }: { params: Promise<{ areaId: str
                 /* WCAG 1.4.1: the chosen filter is painted; `aria-pressed` is
                    what says it is chosen. */
                 aria-pressed={status === filter.status}
-                className={`rounded-[var(--radius-control)] px-2.5 py-1 text-[11px] ${
+                className={`min-h-6 rounded-[var(--radius-control)] px-2.5 py-1 text-[11px] ${
                   status === filter.status
                     ? "bg-accent-quiet font-medium text-accent"
                     : "text-ink-muted hover:bg-surface-sunken"
@@ -127,7 +127,7 @@ export default function AreaRunsPage({ params }: { params: Promise<{ areaId: str
               type="button"
               disabled={offset === 0}
               onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-              className="rounded-[var(--radius-control)] border border-line px-2.5 py-1 hover:bg-surface-sunken disabled:opacity-40"
+              className="min-h-6 rounded-[var(--radius-control)] border border-line px-2.5 py-1 hover:bg-surface-sunken disabled:opacity-40"
             >
               Newer
             </button>
@@ -138,7 +138,7 @@ export default function AreaRunsPage({ params }: { params: Promise<{ areaId: str
               type="button"
               disabled={offset + PAGE_SIZE >= total}
               onClick={() => setOffset(offset + PAGE_SIZE)}
-              className="rounded-[var(--radius-control)] border border-line px-2.5 py-1 hover:bg-surface-sunken disabled:opacity-40"
+              className="min-h-6 rounded-[var(--radius-control)] border border-line px-2.5 py-1 hover:bg-surface-sunken disabled:opacity-40"
             >
               Older
             </button>

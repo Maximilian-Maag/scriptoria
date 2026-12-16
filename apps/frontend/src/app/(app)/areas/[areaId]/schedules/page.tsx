@@ -195,7 +195,7 @@ function ScheduleRow({
               type="button"
               onClick={() => runNow.mutate()}
               disabled={runNow.isPending}
-              className="rounded-[var(--radius-control)] border border-line px-2.5 py-1 text-[11px] text-ink-muted hover:bg-surface-sunken disabled:opacity-50"
+              className="min-h-6 rounded-[var(--radius-control)] border border-line px-2.5 py-1 text-[11px] text-ink-muted hover:bg-surface-sunken disabled:opacity-50"
             >
               {runNow.isPending ? "Starting…" : "Run now"}
             </button>
@@ -210,7 +210,7 @@ function ScheduleRow({
                   setEditing((open) => !open);
                   setError(null);
                 }}
-                className="text-[11px] text-ink-faint underline-offset-2 hover:text-ink hover:underline"
+                className="inline-flex min-h-6 items-center text-[11px] text-ink-faint underline-offset-2 hover:text-ink hover:underline"
               >
                 {editing ? "Cancel" : "Change"}
               </button>
@@ -218,7 +218,7 @@ function ScheduleRow({
                 type="button"
                 onClick={() => save.mutate({ enabled: !schedule.enabled })}
                 disabled={save.isPending}
-                className="text-[11px] text-ink-faint underline-offset-2 hover:text-ink hover:underline disabled:opacity-50"
+                className="inline-flex min-h-6 items-center text-[11px] text-ink-faint underline-offset-2 hover:text-ink hover:underline disabled:opacity-50"
               >
                 {schedule.enabled ? "Disable" : "Enable"}
               </button>
