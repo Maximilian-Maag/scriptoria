@@ -53,6 +53,19 @@ async function scan(page: import("@playwright/test").Page, where: string): Promi
   await expect(page.locator("main h1").first()).toBeVisible({ timeout: 30_000 });
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   expect(violations, `${where}\n${format(violations)}`).toEqual([]);
+
+  /*
+   * Then the one thing WCAG 2.2 asks for that axe leaves switched off.
+   *
+   * `target-size` is 2.5.8: a target is 24×24 CSS px, or near enough that a
+   * 24px circle centred on it does not overlap another target's circle. It ships
+   * disabled because the spacing exception makes it expensive to compute — it
+   * measures boxes, which is exactly why nothing else here can check it. The
+   * 24px row controls in `runs` and `schedules` were a class and a reviewer's
+   * word until this ran; now they are a measurement.
+   */
+  const sizes = await new AxeBuilder({ page }).withRules(["target-size"]).analyze();
+  expect(sizes.violations, `${where} — target sizes\n${format(sizes.violations)}`).toEqual([]);
 }
 
 test.describe("accessibility — the pages (NFR-23)", () => {
