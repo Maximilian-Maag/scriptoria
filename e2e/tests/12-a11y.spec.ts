@@ -53,6 +53,19 @@ async function scan(page: import("@playwright/test").Page, where: string): Promi
   await expect(page.locator("main h1").first()).toBeVisible({ timeout: 30_000 });
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   expect(violations, `${where}\n${format(violations)}`).toEqual([]);
+
+  /*
+   * Then the one thing WCAG 2.2 asks for that axe leaves switched off.
+   *
+   * `target-size` is 2.5.8: a target is 24×24 CSS px, or near enough that a
+   * 24px circle centred on it does not overlap another target's circle. It ships
+   * disabled because the spacing exception makes it expensive to compute — it
+   * measures boxes, which is exactly why nothing else here can check it. The
+   * 24px row controls in `runs` and `schedules` were a class and a reviewer's
+   * word until this ran; now they are a measurement.
+   */
+  const sizes = await new AxeBuilder({ page }).withRules(["target-size"]).analyze();
+  expect(sizes.violations, `${where} — target sizes\n${format(sizes.violations)}`).toEqual([]);
 }
 
 test.describe("accessibility — the pages (NFR-23)", () => {
@@ -125,44 +138,88 @@ test.describe("accessibility — the pages (NFR-23)", () => {
     await signIn(page);
     await openArea(page, REFERENCE_AREA.name);
 
-    // Read-only first: no confirm field, so this is the shape whose focus
-    // placement #181 had to fix.
-    await selectScript(page, SCRIPTS.watch.fileName);
-    const runId = await startSelectedScript(page);
-    await waitForRun(page, runId, { until: ["running"] });
-    await page.getByRole("button", { name: "Stop" }).click();
-    const readOnlyDialog = page.getByRole("dialog");
-    await expect(readOnlyDialog).toBeVisible();
-    await scan(page, "stop dialog — read-only");
+    /*
+     * Both runs are stopped in a `finally`, because a scan that fails throws and
+     * this spec is the only thing that would have ended them. O-7 is one run at
+     * a time per script VM: a run left going queues the retry behind it, so the
+     * failure would land on the *next* wait — reported as an API timeout ninety
+     * seconds later, on a test that had not failed yet.
+     */
+    // `exact: true` throughout: Playwright's name matching is a substring match
+    // by default, so `name: "Stop"` also matches "Stop it" — and with a dialog
+    // open both are on the page, which is a strictness error rather than a click.
+    const started: string[] = [];
+    const stopEverything = async (): Promise<void> => {
+      for (const runId of started) {
+        try {
+          const dialog = page.getByRole("dialog");
+          // The dialog may still be open from the scan that failed, in which
+          // case pressing Stop again would find nothing to press: the button
+          // behind a modal is covered. Open it only if it is not already there.
+          if (!(await dialog.isVisible().catch(() => false))) {
+            await page.getByRole("button", { name: "Stop", exact: true }).click({ timeout: 5_000 });
+          }
+          if (await dialog.isVisible().catch(() => false)) {
+            const field = dialog.getByRole("textbox");
+            if (await field.isVisible().catch(() => false)) {
+              await field.fill(SCRIPTS.rollout.fileName);
+            }
+            await dialog
+              .getByRole("button", { name: "Stop it", exact: true })
+              .click({ timeout: 5_000 });
+          }
+          await waitForRun(page, runId).catch(() => {});
+        } catch {
+          // Best effort: the assertion that failed is the one worth reporting,
+          // and a cleanup failure here would replace it with a worse message.
+        }
+      }
+    };
 
-    // Escape closes it, which is the keyboard exit #181 added and the reason
-    // the scrim's click is a convenience rather than the only way out.
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    try {
+      // Read-only first: no confirm field, so this is the shape whose focus
+      // placement #181 had to fix.
+      await selectScript(page, SCRIPTS.watch.fileName);
+      const runId = await startSelectedScript(page);
+      started.push(runId);
+      await waitForRun(page, runId, { until: ["running"] });
+      await page.getByRole("button", { name: "Stop", exact: true }).click();
+      const readOnlyDialog = page.getByRole("dialog");
+      await expect(readOnlyDialog).toBeVisible();
+      await scan(page, "stop dialog — read-only");
 
-    // Then stop it for real. O-7 is one run at a time per script VM, so a
-    // spec that left this one going would queue everything after it and fail
-    // the next wait rather than this one.
-    await page.getByRole("button", { name: "Stop" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Stop it" }).click();
-    await waitForRun(page, runId);
+      // Escape closes it, which is the keyboard exit #181 added and the reason
+      // the scrim's click is a convenience rather than the only way out.
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    // And the modifying one, which carries the confirm field and the two
-    // paragraphs of consequence text.
-    await openArea(page, REFERENCE_AREA.name);
-    await selectScript(page, SCRIPTS.rollout.fileName);
-    const second = await startSelectedScript(page);
-    await waitForRun(page, second, { until: ["running"] });
-    await page.getByRole("button", { name: "Stop" }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await scan(page, "stop dialog — modifying");
+      // Then stop it for real before the next one starts.
+      await page.getByRole("button", { name: "Stop", exact: true }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Stop it", exact: true }).click();
+      await waitForRun(page, runId);
+      started.pop();
 
-    // Leave nothing running behind the spec — and for a modifying script that
-    // means naming it first, because the button is disabled until the typed
-    // name matches (FA-08.3). A click on it with nothing typed waits for ever.
-    await page.getByRole("dialog").getByRole("textbox").fill(SCRIPTS.rollout.fileName);
-    await page.getByRole("dialog").getByRole("button", { name: "Stop it" }).click();
-    await waitForRun(page, second);
+      // And the modifying one, which carries the confirm field and the two
+      // paragraphs of consequence text.
+      await openArea(page, REFERENCE_AREA.name);
+      await selectScript(page, SCRIPTS.rollout.fileName);
+      const second = await startSelectedScript(page);
+      started.push(second);
+      await waitForRun(page, second, { until: ["running"] });
+      await page.getByRole("button", { name: "Stop", exact: true }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await scan(page, "stop dialog — modifying");
+
+      // Leave nothing running behind the spec — and for a modifying script that
+      // means naming it first, because the button is disabled until the typed
+      // name matches (FA-08.3). A click on it with nothing typed waits for ever.
+      await page.getByRole("dialog").getByRole("textbox").fill(SCRIPTS.rollout.fileName);
+      await page.getByRole("dialog").getByRole("button", { name: "Stop it", exact: true }).click();
+      await waitForRun(page, second);
+      started.pop();
+    } finally {
+      await stopEverything();
+    }
   });
 });
 
