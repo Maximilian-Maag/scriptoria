@@ -145,18 +145,28 @@ test.describe("accessibility — the pages (NFR-23)", () => {
      * failure would land on the *next* wait — reported as an API timeout ninety
      * seconds later, on a test that had not failed yet.
      */
+    // `exact: true` throughout: Playwright's name matching is a substring match
+    // by default, so `name: "Stop"` also matches "Stop it" — and with a dialog
+    // open both are on the page, which is a strictness error rather than a click.
     const started: string[] = [];
     const stopEverything = async (): Promise<void> => {
       for (const runId of started) {
         try {
-          await page.getByRole("button", { name: "Stop" }).click({ timeout: 5_000 });
           const dialog = page.getByRole("dialog");
+          // The dialog may still be open from the scan that failed, in which
+          // case pressing Stop again would find nothing to press: the button
+          // behind a modal is covered. Open it only if it is not already there.
+          if (!(await dialog.isVisible().catch(() => false))) {
+            await page.getByRole("button", { name: "Stop", exact: true }).click({ timeout: 5_000 });
+          }
           if (await dialog.isVisible().catch(() => false)) {
             const field = dialog.getByRole("textbox");
             if (await field.isVisible().catch(() => false)) {
               await field.fill(SCRIPTS.rollout.fileName);
             }
-            await dialog.getByRole("button", { name: "Stop it" }).click({ timeout: 5_000 });
+            await dialog
+              .getByRole("button", { name: "Stop it", exact: true })
+              .click({ timeout: 5_000 });
           }
           await waitForRun(page, runId).catch(() => {});
         } catch {
@@ -173,7 +183,7 @@ test.describe("accessibility — the pages (NFR-23)", () => {
       const runId = await startSelectedScript(page);
       started.push(runId);
       await waitForRun(page, runId, { until: ["running"] });
-      await page.getByRole("button", { name: "Stop" }).click();
+      await page.getByRole("button", { name: "Stop", exact: true }).click();
       const readOnlyDialog = page.getByRole("dialog");
       await expect(readOnlyDialog).toBeVisible();
       await scan(page, "stop dialog — read-only");
@@ -184,8 +194,8 @@ test.describe("accessibility — the pages (NFR-23)", () => {
       await expect(page.getByRole("dialog")).toHaveCount(0);
 
       // Then stop it for real before the next one starts.
-      await page.getByRole("button", { name: "Stop" }).click();
-      await page.getByRole("dialog").getByRole("button", { name: "Stop it" }).click();
+      await page.getByRole("button", { name: "Stop", exact: true }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Stop it", exact: true }).click();
       await waitForRun(page, runId);
       started.pop();
 
@@ -196,7 +206,7 @@ test.describe("accessibility — the pages (NFR-23)", () => {
       const second = await startSelectedScript(page);
       started.push(second);
       await waitForRun(page, second, { until: ["running"] });
-      await page.getByRole("button", { name: "Stop" }).click();
+      await page.getByRole("button", { name: "Stop", exact: true }).click();
       await expect(page.getByRole("dialog")).toBeVisible();
       await scan(page, "stop dialog — modifying");
 
@@ -204,7 +214,7 @@ test.describe("accessibility — the pages (NFR-23)", () => {
       // means naming it first, because the button is disabled until the typed
       // name matches (FA-08.3). A click on it with nothing typed waits for ever.
       await page.getByRole("dialog").getByRole("textbox").fill(SCRIPTS.rollout.fileName);
-      await page.getByRole("dialog").getByRole("button", { name: "Stop it" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Stop it", exact: true }).click();
       await waitForRun(page, second);
       started.pop();
     } finally {
