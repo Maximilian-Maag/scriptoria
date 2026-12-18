@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 /**
- * FA-01. A username and a password, and nothing else. There is no SSO button and
- * there never will be one (NFR-02) — the platform binds against the directory
- * with the caller's own credentials, which is also why it stores no password.
+ * FA-01. A username and a password — one way in. The other, when the deployment
+ * configures it, is OIDC (`oidcConfigResponseSchema` below); either way the
+ * groups come from the directory and the platform stores no password.
  */
 export const loginRequestSchema = z.object({
   username: z
@@ -60,3 +60,14 @@ export type LoginResponse = z.infer<typeof loginResponseSchema>;
 
 export const sessionResponseSchema = z.object({ user: sessionUserSchema.nullable() });
 export type SessionResponse = z.infer<typeof sessionResponseSchema>;
+
+/**
+ * Whether the login page should offer the OIDC button, and what the deployment
+ * calls the provider. `enabled: false` is the default and means the password
+ * form is the only way in (FA-01.2).
+ */
+export const oidcConfigResponseSchema = z.object({
+  enabled: z.boolean(),
+  label: z.string(),
+});
+export type OidcConfigResponse = z.infer<typeof oidcConfigResponseSchema>;

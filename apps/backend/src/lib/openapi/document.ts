@@ -17,6 +17,7 @@ import {
   createScriptSourceRequestSchema,
   loginRequestSchema,
   loginResponseSchema,
+  oidcConfigResponseSchema,
   paginated,
   resultArchiveRequestSchema,
   resultListSchema,
@@ -102,6 +103,7 @@ const ResultList = ref("ResultList", resultListSchema);
 const ResultPreview = ref("ResultPreview", resultPreviewSchema);
 const Schedule = ref("Schedule", scheduleSchema);
 const SessionResponse = ref("SessionResponse", sessionResponseSchema);
+const OidcConfig = ref("OidcConfigResponse", oidcConfigResponseSchema);
 const RunPage = ref("RunPage", paginated(Run));
 const AuditPage = ref("AuditPage", paginated(AuditEntry));
 
@@ -217,6 +219,50 @@ registry.registerPath({
   security: optional,
   responses: {
     200: json("The session, or `user: null` when there is none", SessionResponse),
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/auth/oidc/config",
+  operationId: "getOidcConfig",
+  tags: ["Authentication"],
+  summary: "Whether single sign-on is configured",
+  description:
+    "What the login page needs before rendering: whether this deployment offers OIDC (`FA-01.2`) and the label it shows on the button. Provider addresses and the client id are not exposed.",
+  security: [],
+  responses: {
+    200: json("OIDC availability and label", OidcConfig),
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/auth/oidc/start",
+  operationId: "startOidcLogin",
+  tags: ["Authentication"],
+  summary: "Start the OIDC Authorization Code flow",
+  description:
+    "Redirects to the provider's authorization endpoint with `state`, `nonce` and a PKCE S256 challenge, stores state/nonce/verifier in a short-lived httpOnly cookie, and answers 404 when OIDC is not configured.",
+  security: [],
+  responses: {
+    302: { description: "Redirect to the provider, with the state cookie set" },
+    404: problem("Single sign-on is not configured"),
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/auth/oidc/callback",
+  operationId: "completeOidcLogin",
+  tags: ["Authentication"],
+  summary: "Complete the OIDC Authorization Code flow",
+  description:
+    "Verifies `state` against the state cookie, redeems the code with the PKCE verifier, verifies the `id_token` (signature, `iss`, `aud`, `exp`, `nonce`), looks the named account up in the directory and creates the same server-side session as `POST /auth/login`. A failure redirects to the login page with an `oidc_error` slug.",
+  security: [],
+  responses: {
+    302: { description: "Redirect to the application, with the session cookie set — or to the login page with `oidc_error`" },
+    404: problem("Single sign-on is not configured"),
   },
 });
 

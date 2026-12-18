@@ -175,9 +175,15 @@ describe("what the document promises about itself", () => {
   });
 
   it("guards every /admin path and leaves the public ones public", () => {
-    // The only two paths a caller reaches with no session at all: signing in,
-    // and the endpoint the monitoring system polls (NFR-16).
-    const PUBLIC = ["/auth/login", "/health"];
+    // The only paths a caller reaches with no session at all: signing in (both
+    // ways), the OIDC flow's two redirects and the monitoring endpoint (NFR-16).
+    const PUBLIC = [
+      "/auth/login",
+      "/auth/oidc/config",
+      "/auth/oidc/start",
+      "/auth/oidc/callback",
+      "/health",
+    ];
 
     for (const operation of operations) {
       const anySecurity = ((operation.operation["security"] as unknown[]) ?? []).length > 0;
