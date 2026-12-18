@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import next from "next";
 import { loadBackendConfig, loadEnvFile } from "@scriptoria/config";
 import { handleUpgrade } from "./src/lib/stream/gateway";
+import { oidcSettings } from "./src/lib/auth/oidc";
 import { startDispatchSweep } from "./src/lib/services/runDispatch";
 import { startRetentionSweep } from "./src/lib/services/runRetention";
 import { closeDb } from "@scriptoria/db";
@@ -24,6 +25,9 @@ import { closeRedis } from "./src/lib/redis";
 
 loadEnvFile();
 const config = loadBackendConfig();
+// FA-01.2: a partially configured OIDC provider (or an http issuer in
+// production) is refused at boot rather than surfacing as a button that 500s.
+oidcSettings(config);
 
 const dev = config.NODE_ENV !== "production";
 const app = next({ dev, dir: process.cwd() });

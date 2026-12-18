@@ -1,4 +1,4 @@
-import { Client, InvalidCredentialsError } from "ldapts";
+import { Client, InvalidCredentialsError, NoSuchObjectError } from "ldapts";
 import { loadBackendConfig } from "@scriptoria/config";
 import { groupNameFromDn } from "@scriptoria/core";
 import { err, internal, ok, type Result } from "../result";
@@ -150,6 +150,40 @@ export async function authenticate(
 }
 
 /**
+ * Looks a username up with the read-only service account, without a bind of the
+ * user's own credentials — the OIDC path (FA-01.2).
+ *
+ * The provider has already proved who the person is; what the platform still
+ * needs is what the directory says about that account: the groups it holds and
+ * its display name. Those are read exactly as a password login reads them, and
+ * the mapping is applied by the caller in the same way. `ok(null)` means the
+ * directory does not know the account at all: an identity provider can hold
+ * accounts this directory does not, and such a person is not a directory
+ * account and therefore not a platform user.
+ */
+export async function resolveDirectoryUser(
+  username: string,
+): Promise<Result<DirectoryUser | null>> {
+  const config = loadBackendConfig();
+  const userDn = expandTemplate(
+    config.LDAP_USER_DN_TEMPLATE,
+    "{username}",
+    escapeDnValue(username),
+  );
+
+  const resolved = await resolveGroups(userDn);
+  if (!resolved.ok) return resolved;
+  if (!resolved.value.found) return ok(null);
+
+  return ok({
+    username,
+    dn: userDn,
+    displayName: resolved.value.displayName || username,
+    groups: resolved.value.groups,
+  });
+}
+
+/**
  * Reads the groups of a DN that has just proved who it is.
  *
  * Searching for `member={userDn}` rather than reading the user's `memberOf`,
@@ -159,7 +193,7 @@ export async function authenticate(
  */
 async function resolveGroups(
   userDn: string,
-): Promise<Result<{ groups: string[]; displayName: string }>> {
+): Promise<Result<{ groups: string[]; displayName: string; found: boolean }>> {
   const config = loadBackendConfig();
   const client = clientFor(config.LDAP_URL);
 
@@ -182,19 +216,28 @@ async function resolveGroups(
       .filter((name): name is string => typeof name === "string" && name !== "");
 
     let displayName = "";
-    const user = await client.search(userDn, {
-      scope: "base",
-      filter: "(objectClass=*)",
-      attributes: ["displayName", "cn"],
-    });
-    const entry = user.searchEntries[0];
-    if (entry) {
-      const value = entry["displayName"] ?? entry["cn"];
-      const first = Array.isArray(value) ? value[0] : value;
-      if (typeof first === "string") displayName = first;
+    let found = false;
+    try {
+      const user = await client.search(userDn, {
+        scope: "base",
+        filter: "(objectClass=*)",
+        attributes: ["displayName", "cn"],
+      });
+      const entry = user.searchEntries[0];
+      if (entry) {
+        found = true;
+        const value = entry["displayName"] ?? entry["cn"];
+        const first = Array.isArray(value) ? value[0] : value;
+        if (typeof first === "string") displayName = first;
+      }
+    } catch (cause) {
+      // A DN that does not exist is the directory's ordinary answer for an
+      // account it does not hold — a lookup, not a failure. The OIDC path
+      // relies on telling that apart from an unreachable directory.
+      if (!(cause instanceof NoSuchObjectError)) throw cause;
     }
 
-    return ok({ groups, displayName });
+    return ok({ groups, displayName, found });
   } catch (cause) {
     return internal("Could not read the group membership from the directory", cause);
   } finally {

@@ -49,7 +49,7 @@ may be in several. There is **no per-account entitlement anywhere in the product
 | ID | Requirement |
 |---|---|
 | FA-01.1 | An administrator logs into the system to reach the interface. |
-| FA-01.2 | Authentication is by the credentials of a directory account. There is no SSO and no external identity provider. |
+| FA-01.2 | Authentication is by the credentials of a directory account, or — when the deployment configures an OIDC provider — through OpenID Connect (Authorization Code Flow with PKCE). The provider only proves which directory account is at the browser; what that account may see still comes from the directory groups (FA-01.3, NFR-03). |
 | FA-01.3 | On login the account is **assigned** the groups it holds in the directory, so that the areas released to those groups become usable. |
 | FA-01.4 | Any directory account may authenticate successfully. An account without a matching group sees nothing. **An empty screen is a valid, expected outcome — not an error state**, and must not be rendered as one. |
 
@@ -208,8 +208,8 @@ In descending priority.
 
 | ID | Requirement |
 |---|---|
-| NFR-01 | **Isolated environment.** The platform runs inside one private network per environment. The reverse proxy holds the only public address; the control plane, the runner, the data stores, the script VM and the directory are reachable only from within it. No external identity provider. Dependencies are vendored into the build rather than fetched at deploy time, so bringing an environment up does not depend on reaching a registry. |
-| NFR-02 | Authentication against the **local directory over LDAP/LDAPS**. No SSO, no cloud identity provider. Login deliberately uses a separate account from everyday work. |
+| NFR-01 | **Isolated environment.** The platform runs inside one private network per environment. The reverse proxy holds the only public address; the control plane, the runner, the data stores, the script VM and the directory are reachable only from within it. No external identity provider is required; when OIDC is configured (NFR-02) the provider must be reachable from the deployment, and no dependency is fetched from a registry at deploy time. |
+| NFR-02 | Authentication against the **local directory over LDAP/LDAPS**, optionally preceded by **OpenID Connect single sign-on** (Authorization Code Flow with PKCE, configured per deployment). The identity provider proves the directory account; group resolution stays with the directory over LDAP at every login. Login deliberately uses a separate account from everyday work. |
 | NFR-03 | Authorisation **exclusively through groups**, never through individual accounts. Session entitlements are cleared and rebuilt at **every** login. The system is never authoritative for groups. |
 | NFR-04 | Directory groups are **referenced, not synchronised**. No locally maintained account or group inventory. |
 | NFR-05 | **Critical system.** The executed scripts have cross-access to core infrastructure — network devices, firewalls, virtualisation platforms, address management — across many sites. Hardening, complete auditing of every run, least privilege. |
@@ -244,7 +244,7 @@ In descending priority.
 | Selecting a script version | Two versions are two scripts |
 | Provable archival of results | Not required |
 | Monitoring / alerting of runs | The external monitoring system already does this |
-| SSO / cloud identity | Explicitly not wanted (NFR-02) |
+| SSO / cloud identity as a requirement | Never required: optional generic OIDC is supported (FA-01.2, NFR-02), password login always remains |
 | Full automation | The target picture *after* this platform |
 | Reviewing or securing the scripts themselves | The script owner's responsibility (NFR-06) |
 

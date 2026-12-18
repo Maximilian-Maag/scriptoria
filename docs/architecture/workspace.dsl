@@ -405,7 +405,7 @@ workspace "Scriptoria" "Web frontend for selecting, running, interactively drivi
                 deploymentNode "modules/script" "The one node no provider abstraction helps with, and the one that needs none. The platform installs nothing here (NFR-07)." "a plain Linux VM, identical on all five" {
                     softwareSystemInstance script_vm
                 }
-                deploymentNode "modules/directory" "Deliberately not a managed identity service: NFR-02 rules out an external identity provider, which removes the one place each cloud would differ most." "a plain VM running OpenLDAP, all five" {
+                deploymentNode "modules/directory" "Deliberately not a managed identity service: the directory (OpenLDAP) is authoritative for accounts and groups, and an external identity provider is only an optional OIDC front door when configured (FA-01.2)." "a plain VM running OpenLDAP, all five" {
                     softwareSystemInstance directory
                 }
             }

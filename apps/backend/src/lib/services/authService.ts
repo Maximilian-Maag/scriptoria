@@ -1,6 +1,10 @@
 import type { LoginRequest, SessionUser } from "@scriptoria/contracts";
 import { isRoot, resolveAreaIds, sameAreaSet } from "@scriptoria/core";
-import { authenticate } from "../auth/directory";
+import {
+  authenticate,
+  resolveDirectoryUser,
+  type DirectoryUser,
+} from "../auth/directory";
 import {
   createSession,
   destroySession,
@@ -10,7 +14,7 @@ import {
   type Session,
 } from "../auth/session";
 import { areaRepository, auditRepository as audit } from "@scriptoria/db";
-import { ok, type Result } from "../result";
+import { ok, unauthenticated, type Result } from "../result";
 
 /**
  * FA-01, FA-02, NFR-03.
@@ -47,6 +51,62 @@ export async function login(
   }
 
   const directoryUser = authenticated.value;
+  return establishSession(directoryUser, context, "password");
+}
+
+/**
+ * FA-01.2 (as amended), NFR-02, NFR-03 — the OIDC path into the same session.
+ *
+ * The provider proved the account; the directory still decides what the account
+ * may see. Groups are read fresh from the directory at this login and the
+ * mapping is resolved against them exactly as in the password path — an OIDC
+ * identity whose directory account has no entitled group gets an empty screen
+ * (FA-01.4), and one the directory does not know is refused outright.
+ */
+export async function loginWithOidc(
+  identity: { username: string; subject: string },
+  context: { sourceIp?: string | null },
+): Promise<Result<{ session: Session; user: SessionUser }>> {
+  const resolved = await resolveDirectoryUser(identity.username);
+
+  if (!resolved.ok) {
+    await audit.record({
+      actor: identity.username,
+      action: "login_failed",
+      subject: identity.username,
+      outcome: "failure",
+      detail: { code: resolved.code, method: "oidc" },
+      sourceIp: context.sourceIp ?? null,
+    });
+    return resolved;
+  }
+
+  if (!resolved.value) {
+    await audit.record({
+      actor: identity.username,
+      action: "login_failed",
+      subject: identity.username,
+      outcome: "failure",
+      detail: { code: "unauthenticated", method: "oidc", reason: "not_in_directory" },
+      sourceIp: context.sourceIp ?? null,
+    });
+    return unauthenticated("This account is not in the directory");
+  }
+
+  return establishSession(resolved.value, context, "oidc");
+}
+
+/**
+ * Steps 2 and 3 of the login sequence shared by both ways in: resolve the
+ * directory groups against the mapping, create the session, record the login.
+ * The groups are the ones the directory just reported; nothing is carried over
+ * from a previous session (FA-02.2).
+ */
+async function establishSession(
+  directoryUser: DirectoryUser,
+  context: { sourceIp?: string | null },
+  method: "password" | "oidc",
+): Promise<Result<{ session: Session; user: SessionUser }>> {
   const [entitlements, rootGroups] = await Promise.all([
     areaRepository.listEntitlements(),
     areaRepository.listRootGroups(),
@@ -70,7 +130,7 @@ export async function login(
     // An empty area set is a valid outcome (FA-01.4), so this is recorded as a
     // successful login. It is still worth being able to find these entries: a
     // user who sees nothing will ask why, and this is the answer.
-    detail: { role, groups: directoryUser.groups, areaCount: areaIds.length },
+    detail: { role, groups: directoryUser.groups, areaCount: areaIds.length, method },
     sourceIp: context.sourceIp ?? null,
   });
 

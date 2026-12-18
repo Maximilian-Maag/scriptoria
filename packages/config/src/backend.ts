@@ -41,6 +41,32 @@ const ldapSchema = z.object({
   LDAP_TIMEOUT_MS: intFromEnv({ min: 500 }).default(10_000),
 });
 
+/**
+ * Optional OpenID Connect sign-in (FA-01.2, NFR-02).
+ *
+ * Blank everywhere means "not configured" and the login page behaves exactly as
+ * before. Once any of the four core settings is present the others are required
+ * too — a half-configured provider is a login page offering a button that leads
+ * to a 500, so `oidcSettings` refuses it rather than letting it boot.
+ *
+ * `OIDC_REDIRECT_URI` is the frontend's public address (`…/api/oidc/callback`):
+ * the browser only ever talks to the frontend, and the frontend forwards the
+ * start and the callback to the control plane server-side with the cookies
+ * attached, exactly like every other REST call.
+ */
+const oidcSchema = z.object({
+  OIDC_ISSUER: z.string().trim().default(""),
+  OIDC_CLIENT_ID: z.string().trim().default(""),
+  OIDC_CLIENT_SECRET: z.string().trim().default(""),
+  OIDC_REDIRECT_URI: z.string().trim().default(""),
+  /** Space-separated, as the authorization request carries them. */
+  OIDC_SCOPES: nonEmpty.default("openid profile email"),
+  /** What the button on the login page calls the provider. */
+  OIDC_LABEL: nonEmpty.default("SSO"),
+  /** Which id_token claim names the directory account. */
+  OIDC_USERNAME_CLAIM: nonEmpty.default("preferred_username"),
+});
+
 const sessionSchema = z.object({
   SESSION_COOKIE_NAME: nonEmpty.default("scriptoria.sid"),
 
@@ -61,6 +87,7 @@ export const backendSchema = sharedSchema
   .merge(redisSchema)
   .merge(databaseSchema)
   .merge(ldapSchema)
+  .merge(oidcSchema)
   .merge(sessionSchema)
   .extend({
     BACKEND_PORT: intFromEnv({ min: 1, max: 65_535 }).default(3001),
